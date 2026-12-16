@@ -54,10 +54,9 @@ function loadSongs() {
 
 function persist() { localStorage.setItem('mll-songs', JSON.stringify(songs)); }
 function normalize(text = '') {
-  return toHongKongTraditional(String(text))
-    .toLowerCase()
-    .replace(/[\s\p{P}\p{S}]/gu, '');
+  return String(text).toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
 }
+function normalizeSearch(text = '') { return normalize(toHongKongTraditional(String(text))); }
 function pickRandomLyric(pool = songs) {
   const candidates = [];
   for (const song of pool) {
@@ -104,7 +103,7 @@ async function fetchLyrics(song, attempted = getAttempted()) {
     const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
     if (!response.ok) throw new Error('lyrics request failed');
     const matches = await response.json();
-    const exact = matches.find(item => normalize(item.trackName) === normalize(song.title) && normalize(item.artistName).includes('mylittleairport'));
+    const exact = matches.find(item => normalizeSearch(item.trackName) === normalize(song.title) && normalize(item.artistName).includes('mylittleairport'));
     const fallback = matches.find(item => normalize(item.artistName).includes('mylittleairport'));
     const match = exact || fallback;
     if (match?.plainLyrics?.trim()) {
@@ -155,14 +154,15 @@ function go(name, id = null) {
 }
 
 function filteredSongs() {
-  const q = normalize(query);
+  const q = normalizeSearch(query);
   if (!q) return songs;
   return songs.filter(song => normalize(`${song.title}${song.album}${song.year}${song.lyrics}`).includes(q));
 }
 
-function songCard(song) {
+function songCard(song, q = '') {
   const hasLyrics = Boolean(song.lyrics.trim());
-  const rawSnippet = hasLyrics ? song.lyrics.split(/\n+/).find(line => normalize(line).includes(normalize(query))) || song.lyrics.split(/\n+/)[0] : '';
+  const lines = hasLyrics ? song.lyrics.split(/\n+/) : [];
+  const rawSnippet = hasLyrics ? (q ? lines.find(line => normalize(line).includes(q)) : lines[0]) || lines[0] : '';
   return `<button class="song-card" data-song="${esc(song.id)}">
     <h3 lang="zh-Hant">${esc(song.title)}</h3>
     <span class="meta">${esc(song.album)} · ${esc(song.year)}</span>
@@ -172,12 +172,13 @@ function songCard(song) {
 
 function renderHome() {
   const results = filteredSongs();
+  const q = normalizeSearch(query);
   if (!randomQuote) randomQuote = pickRandomLyric();
   return `<section class="hero">
       <h1><button class="hero-title" id="refreshQuote" aria-label="换一句随机歌词">some words<br>we kept.</button></h1>
       <div class="search-wrap"><input id="searchInput" value="${esc(query)}" autocomplete="off" placeholder="歌名 / 一句歌词" aria-label="搜索歌词"><span class="search-icon">⌕</span></div>
     </section>
-    ${query ? `<section><div class="section-head"><h2>搜索结果</h2></div><div class="result-list">${results.map(songCard).join('') || '<div class="empty">没有找到。</div>'}</div></section>` : (randomQuote ? `
+    ${query ? `<section><div class="section-head"><h2>搜索结果</h2></div><div class="result-list">${results.map(song => songCard(song, q)).join('') || '<div class="empty">没有找到。</div>'}</div></section>` : (randomQuote ? `
     <section class="random-quote-wrap"><button class="random-quote" data-song="${esc(randomQuote.songId)}" lang="zh-Hant">${esc(randomQuote.text)}</button></section>` : '')}`;
 }
 
@@ -303,7 +304,7 @@ async function init() {
   render();
   await syncCatalog();
   prepareOfflineLyrics();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=17');
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=18');
 }
 
 init();
