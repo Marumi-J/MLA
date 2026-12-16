@@ -54,8 +54,9 @@ function loadSongs() {
 
 function persist() { localStorage.setItem('mll-songs', JSON.stringify(songs)); }
 function normalize(text = '') {
-  const map = { '个':'個','驼':'駝','泪':'淚','说':'說','后':'後','会':'會','丽':'麗','龄':'齡','寂':'寂','场':'場','国':'國','诗':'詩','张':'張','动':'動','园':'園','紧':'緊','烟':'煙','热':'熱','郁':'鬱','开':'開','话':'話','间':'間','这':'這','没':'沒','关':'關','系':'係','长':'長','线':'線','过':'過','相':'相','处':'處','来':'來','们':'們','书':'書','气':'氣','见':'見','发':'發','为':'為','么':'麼','里':'裡' };
-  return text.toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '').split('').map(c => map[c] || c).join('');
+  return toHongKongTraditional(String(text))
+    .toLowerCase()
+    .replace(/[\s\p{P}\p{S}]/gu, '');
 }
 function pickRandomLyric(pool = songs) {
   const candidates = [];
@@ -302,7 +303,7 @@ async function init() {
   render();
   await syncCatalog();
   prepareOfflineLyrics();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=16');
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=17');
 }
 
 init();
